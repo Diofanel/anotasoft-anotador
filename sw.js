@@ -1,6 +1,6 @@
 /* Service worker: guarda la app en el celular para abrirla sin internet.
    Con internet siempre intenta traer la version nueva; sin internet usa la guardada. */
-const V = 'anotasoft-anotador-v6';
+const V = 'anotasoft-anotador-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo-escudo.png', './logo-completo.png'];
 
 self.addEventListener('install', function (e) {
