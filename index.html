@@ -416,10 +416,13 @@ function pantallaFinal() {
     '<div class="pizarra"><div><div class="eq">' + esc(g.team) + '</div><div class="num">' + carrerasNuestras(g) + '</div></div><div class="guion">-</div><div><div class="eq">' + esc(g.rival) + '</div><div class="num">' + g.rivalRuns + '</div></div></div>' +
     '<div class="card" style="margin-top:12px"><label for="co">Comentario (opcional)</label><input id="co" maxlength="200" value="' + esc(g.comentario) + '" onchange="G().comentario=this.value.trim();guardar();render()"></div>' +
     pr.map(x => '<div class="err">' + esc(x) + '</div>').join('') +
+    (g.err ? '<div class="err"><b>No se pudo enviar:</b> ' + esc(g.err) + '. Tus datos siguen guardados en el celular; vuelve a intentarlo.</div>' : '') +
+    (enviando[g.uid] ? '<div class="card" style="background:#fff6e8;border-color:var(--naranja)"><b>Enviando a la hoja...</b><p class="nota">Puede tardar hasta un minuto. No cierres la app.</p></div>' : '') +
+    (g.status === 'synced' ? '<div class="card" style="background:#e8f4ea;border-color:var(--pasto)"><b>Partido ' + esc(g.gameId) + ' guardado en la hoja</b><p class="nota">Ya puedes verlo en la web de AnotaSoft.</p></div>' : '') +
     '<div class="pre">' + esc(resumen(g)) + '</div>' +
     '<div style="margin-top:12px"><button class="btn" onclick="wa()">Enviar por WhatsApp</button></div>' +
     '<div style="margin-top:10px"><button class="btn sec" onclick="copiar()">Copiar resumen</button></div>' +
-    '<div style="margin-top:10px"><button class="btn nar" ' + (g.status === 'synced' ? 'disabled' : '') + ' onclick="enviarPartido(\'' + g.uid + '\',true)">' + (g.status === 'synced' ? 'Ya esta en la hoja (' + esc(g.gameId) + ')' : 'Enviar a la hoja de calculo') + '</button></div>' +
+    '<div style="margin-top:10px"><button class="btn nar" ' + (g.status === 'synced' || enviando[g.uid] ? 'disabled' : '') + ' onclick="enviarPartido(\'' + g.uid + '\',true)">' + (g.status === 'synced' ? 'Ya esta en la hoja (' + esc(g.gameId) + ')' : enviando[g.uid] ? 'Enviando...' : g.err ? 'Reintentar envio' : 'Enviar a la hoja de calculo') + '</button></div>' +
     '<div style="margin-top:10px"><button class="btn gris" onclick="ir(\'home\')">Volver al inicio</button></div></div>';
 }
 function wa() { marcarListo(); window.open('https://wa.me/?text=' + encodeURIComponent(resumen(G())), '_blank'); }
@@ -430,14 +433,17 @@ function copiar() {
 }
 function marcarListo() { const g = G(); if (g.status === 'open') { g.status = 'done'; guardar(); } }
 
+const enviando = {};
 async function enviarPartido(id, manual) {
   const g = S.games.find(x => x.uid === id);
   if (!g || g.status === 'synced') return true;
+  if (enviando[id]) return false;   // ya se esta enviando: evita enviarlo dos veces
   const pr = problemas(g);
   if (pr.length) { if (manual) aviso(pr[0]); return false; }
   if (g.status === 'open') g.status = 'done';
   guardar();
   if (!navigator.onLine) { if (manual) aviso('Sin internet. Se enviara solo cuando haya conexion.'); render(); return false; }
+  enviando[id] = true; g.err = ''; render();
   try {
     if (manual) aviso('Enviando a la hoja...');
     const cuerpo = {
@@ -449,11 +455,14 @@ async function enviarPartido(id, manual) {
     const r = await fetch(S.cfg.url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(cuerpo) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Error');
+    delete enviando[id];
     g.status = 'synced'; g.gameId = j.id; guardar(); render();
     if (manual) aviso('Enviado. Partido ' + j.id + ' en la hoja');
     return true;
   } catch (e) {
-    if (manual) aviso(String(e.message || e).slice(0, 120));
+    delete enviando[id];
+    g.err = String(e.message || e).slice(0, 160); guardar(); render();
+    if (manual) aviso('No se pudo enviar');
     return false;
   }
 }
