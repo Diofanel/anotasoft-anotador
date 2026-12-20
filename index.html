@@ -117,10 +117,10 @@ const EVENTOS = [
   { k:'K',  t:'Ponche',   d:{ vb:1, so:1 } },
   { k:'BB', t:'Base bolas', d:{ bb:1 } },
   { k:'SF', t:'Sacrificio', d:{ sf:1 } },
-  { k:'CA', t:'', d:{ ca:1 } },
-  { k:'CE', t:'', d:{ ce:1 } },
-  { k:'BI', t:'', d:{ bi:1 } },
-  { k:'BR', t:'', d:{ br:1 } },
+  { k:'CA', t:'Anotada', d:{ ca:1 } },
+  { k:'CE', t:'Empujada', d:{ ce:1 } },
+  { k:'BI', t:'Impactado', d:{ bi:1 } },
+  { k:'BR', t:'Robada', d:{ br:1 } },
   { k:'E',  t:'Error',    d:{ err:1 } },
   { k:'AS', t:'Asistencia', d:{ asist:1 } },
   { k:'OD', t:'Outs def.', d:{ outs:1 } }
@@ -400,7 +400,7 @@ function resumen(g) {
   L.push('🥎 *' + g.team + ' ' + nos + ' - ' + g.rivalRuns + ' ' + g.rival + '*');
   L.push('📅 ' + g.fecha + '  ' + g.torneo);
   const dest = g.lineup.filter(p => p.h >= 2 || p.hr > 0 || p.ce >= 2).map(p => {
-    const x = [p.h + '/' + p.vb]; if (p.hr) x.push(p.hr + ' HR'); if (p.d3) x.push(p.d3 + ' 3B'); if (p.d2) x.push(p.d2 + ' 2B'); if (p.ce) x.push(p.ce + ' CE');
+    const x = [p.h + '/' + p.vb]; if (p.hr) x.push(p.hr + ' HR'); if (p.d3) x.push(p.d3 + ' 3B'); if (p.d2) x.push(p.d2 + ' 2B'); if (p.ce) x.push(p.ce + (p.ce > 1 ? ' empujadas' : ' empujada'));
     return '• ' + p.name + ': ' + x.join(', ');
   });
   if (dest.length) { L.push(''); L.push('⭐ *Destacados*'); dest.forEach(d => L.push(d)); }
@@ -423,7 +423,15 @@ function pantallaFinal() {
     '<div style="margin-top:12px"><button class="btn" onclick="wa()">Enviar por WhatsApp</button></div>' +
     '<div style="margin-top:10px"><button class="btn sec" onclick="copiar()">Copiar resumen</button></div>' +
     '<div style="margin-top:10px"><button class="btn nar" ' + (g.status === 'synced' || enviando[g.uid] ? 'disabled' : '') + ' onclick="enviarPartido(\'' + g.uid + '\',true)">' + (g.status === 'synced' ? 'Ya esta en la hoja (' + esc(g.gameId) + ')' : enviando[g.uid] ? 'Enviando...' : g.err ? 'Reintentar envio' : 'Enviar a la hoja de calculo') + '</button></div>' +
-    '<div style="margin-top:10px"><button class="btn gris" onclick="ir(\'home\')">Volver al inicio</button></div></div>';
+    '<div style="margin-top:10px"><button class="btn gris" onclick="ir(\'home\')">Volver al inicio</button></div>' +
+    '<div style="margin-top:10px"><button class="btn gris" onclick="borrarLocal(\'' + g.uid + '\')">Borrar este partido del celular</button></div></div>';
+}
+function borrarLocal(id) {
+  const g = S.games.find(x => x.uid === id);
+  if (!g) return;
+  const aviso2 = g.status === 'synced' ? 'Se borra solo de este celular. En la hoja se queda.' : 'Este partido NO esta en la hoja. Si lo borras se pierden sus datos.';
+  if (!confirm('Borrar ' + g.team + ' vs ' + g.rival + '?\n' + aviso2)) return;
+  S.games = S.games.filter(x => x.uid !== id); S.cur = null; sel = -1; guardar(); ir('home'); aviso('Partido borrado del celular');
 }
 function wa() { marcarListo(); window.open('https://wa.me/?text=' + encodeURIComponent(resumen(G())), '_blank'); }
 function copiar() {
