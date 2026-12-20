@@ -104,6 +104,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--naranja);o
    la web (Code.gs), que ya valida el PIN y escribe en Anotacion.
    ============================================================ */
 const KEY = 'anotasoft_anotador_v1';
+const URL_WEB = 'https://script.google.com/macros/s/AKfycbwEgGdcwbpRjhvYwLDTNiyVVc4ECb_fez2qhmIfNvkKLQ3ngqMbrIVcihu1NWsEWDvX/exec';
 
 /* Cada boton suma a las columnas de la hoja Anotacion.
    Si algun boton significa otra cosa en tu hoja, solo se cambia aqui. */
@@ -129,6 +130,7 @@ const ROTULO = { vb:'VB', h:'H', d2:'2B', d3:'3B', hr:'HR', ca:'CA', ce:'CE', bb
 const ABREV = ['P','C','1B','2B','3B','SS','LF','CF','RF','JD','JE','JF','F11','F10','PR','PH'];
 
 let S = cargar();
+S.cfg.url = URL_WEB;   // siempre el de la web de AnotaSoft
 let draft = null;       // datos del formulario "nuevo partido"
 let sel = -1;           // jugador elegido en la pantalla de anotacion
 
@@ -172,7 +174,7 @@ function plantel(g) {
 
 /* ---------- plantel desde Sheets ---------- */
 async function actualizarPlantel() {
-  if (!S.cfg.url) return ir('config');
+  if (!S.cfg.pin) return ir('config');
   if (!navigator.onLine) return aviso('Sin internet. Usa el plantel que ya descargaste.');
   try {
     aviso('Descargando plantel...');
@@ -182,6 +184,25 @@ async function actualizarPlantel() {
     S.boot = { teams:j.teams, teamsT:j.teamsT, players:j.players, torneos:j.torneos, positions:j.positions, at:new Date().toISOString() };
     guardar(); render(); aviso('Plantel actualizado: ' + j.players.length + ' jugadores');
   } catch (e) { aviso('No se pudo descargar. Revisa el enlace y la conexion.'); }
+}
+
+/* ---------- instalar la app ---------- */
+let instalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; if (S.screen === 'home') render(); });
+window.addEventListener('appinstalled', () => { instalar = null; render(); aviso('App instalada'); });
+const enApp = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+async function instalarApp() {
+  if (!instalar) return;
+  instalar.prompt();
+  try { await instalar.userChoice; } catch (e) {}
+  instalar = null; render();
+}
+function tarjetaInstalar() {
+  if (enApp()) return '';
+  if (instalar) return '<div class="card"><b>Instala la app</b><p class="nota">Asi la abres desde su icono, tambien sin internet.</p><div style="margin-top:10px"><button class="btn nar" onclick="instalarApp()">Instalar app</button></div></div>';
+  if (esIOS()) return '<div class="card"><b>Instala la app en tu iPhone</b><p class="nota">1. Toca Compartir (el cuadrado con la flecha hacia arriba).<br>2. Elige "Agregar a pantalla de inicio".<br>3. Toca Agregar.<br>Al abrirla desde el icono, escribe el PIN otra vez.</p></div>';
+  return '';
 }
 
 /* ---------- pantallas ---------- */
@@ -197,28 +218,29 @@ function pantallaHome() {
     const est = g.status === 'synced' ? '<span class="chip ok">Enviado</span>' : g.status === 'done' ? '<span class="chip nar">Por enviar</span>' : '<span class="chip">En juego</span>';
     return '<div class="it" onclick="abrir(\'' + g.uid + '\')"><div class="t"><b>' + esc(g.team) + ' vs ' + esc(g.rival) + '</b><span>' + esc(g.fecha) + '  ' + carrerasNuestras(g) + '-' + g.rivalRuns + '</span></div>' + est + '</div>';
   }).join('');
-  return '<div class="wrap">' + cabecera('AnotaSoft') +
+  return '<div class="wrap">' + cabecera('AnotaSoft') + tarjetaInstalar() +
     '<div class="card"><b>Plantel</b><p class="nota">' + (b ? b.players.length + ' jugadores descargados el ' + new Date(b.at).toLocaleDateString('es') : 'Todavia no has descargado el plantel.') + '</p>' +
     '<div style="margin-top:10px"><button class="btn sec" onclick="actualizarPlantel()">' + (b ? 'Actualizar plantel' : 'Descargar plantel') + '</button></div></div>' +
     '<button class="btn nar" ' + (b ? '' : 'disabled') + ' onclick="nuevoPartido()">Nuevo partido</button>' +
     (pend ? '<div style="margin-top:10px"><button class="btn sec" onclick="enviarPendientes()">Enviar ' + pend + ' partido(s) pendiente(s)</button></div>' : '') +
     '<h2>Partidos en este celular</h2>' +
     (lista ? '<div class="card lista">' + lista + '</div>' : '<p class="nota">Aqui apareceran los partidos que anotes.</p>') +
-    '<div style="margin-top:14px"><button class="btn gris" onclick="ir(\'config\')">Configuracion</button></div></div>';
+    '<div style="margin-top:14px"><button class="btn gris" onclick="ir(\'config\')">Cambiar PIN</button></div></div>';
 }
 
 function pantallaConfig() {
-  return '<div class="wrap">' + cabecera('Configuracion', "ir('home')") +
-    '<div class="card"><label for="u">Enlace de la web (termina en /exec)</label><input id="u" type="url" inputmode="url" autocomplete="off" value="' + esc(S.cfg.url) + '" placeholder="https://script.google.com/macros/s/.../exec">' +
-    '<label for="p">PIN del anotador</label><input id="p" type="password" inputmode="numeric" autocomplete="off" value="' + esc(S.cfg.pin) + '">' +
-    '<p class="nota">El PIN es el mismo que usas en la web para anotar. Se guarda solo en este celular.</p></div>' +
-    '<button class="btn" onclick="guardarConfig()">Guardar y descargar plantel</button></div>';
+  const nuevo = !S.cfg.pin;
+  return '<div class="wrap">' + cabecera(nuevo ? 'Bienvenido' : 'PIN del anotador', nuevo ? '' : "ir('home')") +
+    '<div class="card"><label for="p">Escribe el PIN del anotador</label><input id="p" type="password" inputmode="numeric" autocomplete="off" value="' + esc(S.cfg.pin) + '">' +
+    '<p class="nota">Es el mismo PIN que se usa en la web para anotar. Se guarda solo en este celular.</p></div>' +
+    '<button class="btn nar" onclick="guardarConfig()">Entrar</button></div>';
 }
 function guardarConfig() {
-  const u = document.getElementById('u').value.trim(), p = document.getElementById('p').value.trim();
-  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) return aviso('El enlace debe empezar por https://script.google.com y terminar en /exec');
-  if (!p) return aviso('Falta el PIN');
-  S.cfg = { url:u, pin:p }; guardar(); ir('home'); actualizarPlantel();
+  const p = document.getElementById('p').value.trim();
+  if (!p) return aviso('Escribe el PIN');
+  const primera = !S.boot;
+  S.cfg = { url:URL_WEB, pin:p }; guardar(); ir('home');
+  if (primera || !S.boot) actualizarPlantel(); else aviso('PIN guardado');
 }
 
 function nuevoPartido() {
@@ -426,7 +448,7 @@ function render() {
   const f = { home:pantallaHome, config:pantallaConfig, nuevo:pantallaNuevo, alineacion:pantallaAlineacion, anotar:pantallaAnotar, pitcheo:pantallaPitcheo, final:pantallaFinal }[S.screen] || pantallaHome;
   $app.innerHTML = f();
 }
-if (!S.cfg.url) S.screen = 'config';
+if (!S.cfg.pin) S.screen = 'config';
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
