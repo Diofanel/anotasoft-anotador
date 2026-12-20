@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#124726">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>AnotaSoft Anotador</title>
+<style>
+:root{
+  --pasto:#1d6b3a; --pasto-osc:#124726; --pizarra:#0e3a20; --naranja:#f08a1c; --naranja-osc:#c96d08;
+  --fondo:#f1f5ef; --tarjeta:#ffffff; --linea:#d5ded2; --tinta:#17261c; --suave:#5d6f62; --rojo:#b3261e; --tiza:#fbf8ee;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fondo);color:var(--tinta);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 90px}
+h1{font-size:22px;margin:0}
+h2{font-size:18px;margin:18px 0 8px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{height:44px;width:auto}
+.estado{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#e3ecde;color:var(--pasto-osc)}
+.estado.off{background:#fde7c8;color:#8a4a00}
+.card{background:var(--tarjeta);border:1px solid var(--linea);border-radius:12px;padding:14px;margin-bottom:12px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px 16px;font-weight:700;font-size:17px;background:var(--pasto);color:#fff;cursor:pointer}
+.btn:active{filter:brightness(.92)}
+.btn.nar{background:var(--naranja);color:#2a1700}
+.btn.sec{background:#fff;color:var(--pasto-osc);border:2px solid var(--pasto)}
+.btn.gris{background:#e5ebe2;color:var(--tinta)}
+.btn.chico{display:inline-block;width:auto;padding:9px 14px;font-size:15px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.fila{display:flex;gap:10px}
+.fila>*{flex:1}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 5px}
+input,select{width:100%;padding:13px 12px;border:1.5px solid var(--linea);border-radius:10px;background:#fff;font-size:16px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--naranja);outline-offset:1px}
+.nota{font-size:14px;color:var(--suave);margin:6px 0 0}
+.err{background:#fdecea;color:var(--rojo);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.lista .it{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--linea);cursor:pointer}
+.lista .it:last-child{border-bottom:0}
+.it .t{flex:1;min-width:0}
+.it .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .t span{font-size:13px;color:var(--suave)}
+.chip{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#e3ecde;color:var(--pasto-osc);white-space:nowrap}
+.chip.nar{background:#fde7c8;color:#8a4a00}
+.chip.ok{background:var(--pasto);color:#fff}
+.ord{width:30px;height:30px;border-radius:50%;background:var(--pasto);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.ord.vacio{background:#fff;border:2px solid var(--linea);color:transparent}
+
+/* marcador: lo unico que se destaca, una pizarra de cancha */
+.pizarra{background:var(--pizarra);color:var(--tiza);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;border-bottom:5px solid var(--naranja)}
+.pizarra .eq{font-size:13px;font-weight:700;opacity:.85;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pizarra .num{font-family:"Arial Black",Impact,system-ui,sans-serif;font-size:56px;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.pizarra .guion{font-size:30px;opacity:.5}
+.pizarra .rv{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+.pizarra .rv button{width:42px;height:42px;border-radius:50%;border:2px solid var(--tiza);background:transparent;color:var(--tiza);font-size:22px;font-weight:800}
+.pizarra .rv button:active{background:rgba(255,255,255,.2)}
+
+.jug{display:flex;align-items:center;gap:10px;padding:11px 12px;border:2px solid var(--linea);border-radius:12px;background:#fff;margin-bottom:8px;cursor:pointer}
+.jug.sel{border-color:var(--naranja);background:#fff6e8}
+.jug .t{flex:1;min-width:0}
+.jug .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jug .t span{font-size:13px;color:var(--suave);font-variant-numeric:tabular-nums}
+.pos{font-weight:800;font-size:13px;color:var(--pasto-osc);background:#e3ecde;border-radius:8px;padding:4px 8px}
+
+.panel{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--naranja);padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+.panel .in{max-width:560px;margin:0 auto}
+.panel .quien{font-weight:800;font-size:14px;margin:0 2px 6px;display:flex;justify-content:space-between;gap:8px}
+.panel .quien span{font-weight:600;color:var(--suave);font-size:13px;text-align:right}
+.ev{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ev button{border:0;border-radius:10px;background:#e8efe5;padding:10px 2px;font-weight:800;font-size:17px;line-height:1.1;cursor:pointer}
+.ev button small{display:block;font-weight:600;font-size:10px;color:var(--suave);margin-top:2px}
+.ev button.hit{background:var(--pasto);color:#fff}
+.ev button.hit small{color:#d3ecd9}
+.ev button:active{filter:brightness(.88)}
+.ev button[disabled]{opacity:.4}
+.ajustes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.ajustes button{border:1.5px solid var(--linea);background:#fff;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs .btn{padding:11px 8px;font-size:15px}
+.lanz{border:1.5px solid var(--linea);border-radius:12px;padding:10px;margin-bottom:10px;background:#fff}
+.lanz .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lanz label{margin:6px 0 3px;font-size:12px}
+.lanz input,.lanz select{padding:10px 6px;text-align:center}
+.pre{white-space:pre-wrap;background:#f7f9f5;border:1px dashed var(--linea);border-radius:10px;padding:12px;font-size:15px;line-height:1.45}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#17261c;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:9}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   AnotaSoft Anotador: guarda todo en el celular y envia al Sheets
+   cuando hay internet. Los datos viajan al mismo Apps Script de
+   la web (Code.gs), que ya valida el PIN y escribe en Anotacion.
+   ============================================================ */
+const KEY = 'anotasoft_anotador_v1';
+
+/* Cada boton suma a las columnas de la hoja Anotacion.
+   Si algun boton significa otra cosa en tu hoja, solo se cambia aqui. */
+const EVENTOS = [
+  { k:'H',  t:'Sencillo', hit:1, d:{ vb:1, h:1 } },
+  { k:'2B', t:'Doble',    hit:1, d:{ vb:1, h:1, d2:1 } },
+  { k:'3B', t:'Triple',   hit:1, d:{ vb:1, h:1, d3:1 } },
+  { k:'HR', t:'Jonron',   hit:1, d:{ vb:1, h:1, hr:1, ca:1, ce:1 } },   // el jonron suma CA y CE solos
+  { k:'OUT',t:'Out',      d:{ vb:1 } },
+  { k:'K',  t:'Ponche',   d:{ vb:1, so:1 } },
+  { k:'BB', t:'Base bolas', d:{ bb:1 } },
+  { k:'SF', t:'Sacrificio', d:{ sf:1 } },
+  { k:'CA', t:'', d:{ ca:1 } },
+  { k:'CE', t:'', d:{ ce:1 } },
+  { k:'BI', t:'', d:{ bi:1 } },
+  { k:'BR', t:'', d:{ br:1 } },
+  { k:'E',  t:'Error',    d:{ err:1 } },
+  { k:'AS', t:'Asistencia', d:{ asist:1 } },
+  { k:'OD', t:'Outs def.', d:{ outs:1 } }
+];
+const CAMPOS = ['vb','h','d2','d3','hr','ca','ce','bb','bi','so','sf','br','outs','asist','err'];
+const ROTULO = { vb:'VB', h:'H', d2:'2B', d3:'3B', hr:'HR', ca:'CA', ce:'CE', bb:'BB', bi:'BI', so:'SO', sf:'SF', br:'BR', outs:'OUTS', asist:'ASIST', err:'E' };
+const ABREV = ['P','C','1B','2B','3B','SS','LF','CF','RF','JD','JE','JF','F11','F10','PR','PH'];
+
+let S = cargar();
+let draft = null;       // datos del formulario "nuevo partido"
+let sel = -1;           // jugador elegido en la pantalla de anotacion
+
+function vacio() { return { cfg:{ url:'', pin:'' }, boot:null, games:[], cur:null, screen:'home' }; }
+function cargar() {
+  try { return Object.assign(vacio(), JSON.parse(localStorage.getItem(KEY) || '{}')); }
+  catch (e) { return vacio(); }
+}
+function guardar() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { aviso('No se pudo guardar en el celular. Libera espacio.'); }
+}
+const $app = document.getElementById('app');
+const G = () => S.games.find(g => g.uid === S.cur);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+function uid() { return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function tk(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+let tt;
+function aviso(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+function ir(p) { S.screen = p; guardar(); render(); window.scrollTo(0, 0); }
+function hoy() { const d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
+/* ---------- datos del partido ---------- */
+function carrerasNuestras(g) { return g.lineup.reduce((a, p) => a + (p.ca || 0), 0); }
+function lineaJug(p) {
+  const x = [p.h + '/' + p.vb];
+  ['hr','d3','d2','ce','bb','so','br'].forEach(k => { if (p[k]) x.push(p[k] + ' ' + ROTULO[k]); });
+  return x.join('  ');
+}
+function nuevoJugador(name, pos) {
+  const p = { name:name, pos:pos };
+  CAMPOS.forEach(k => p[k] = 0);
+  return p;
+}
+function posDe(x) { const n = parseInt(x, 10); return n >= 1 && n <= 16 ? n : 11; }
+function nombresPos() { return (S.boot && S.boot.positions) || ['PITCHER','CATCHER','PRIMERA BASE','SEGUNDA BASE','TERCERA BASE','SHORT STOP','LEFT FIELD','CENTER FIELD','RIGHT FIELD','JUGADOR DESIGNADO','JUGADOR EXTRA','JUGADOR FLEX','F11','F10','PINCH RUNNER','PINCH HITTING']; }
+function plantel(g) {
+  if (!S.boot) return [];
+  return S.boot.players.filter(p => p.team === g.team && tk(p.torneo) === tk(g.torneo));
+}
+
+/* ---------- plantel desde Sheets ---------- */
+async function actualizarPlantel() {
+  if (!S.cfg.url) return ir('config');
+  if (!navigator.onLine) return aviso('Sin internet. Usa el plantel que ya descargaste.');
+  try {
+    aviso('Descargando plantel...');
+    const r = await fetch(S.cfg.url + (S.cfg.url.indexOf('?') < 0 ? '?' : '&') + 'api=bootstrap');
+    const j = await r.json();
+    if (!j || !j.players) throw new Error('x');
+    S.boot = { teams:j.teams, teamsT:j.teamsT, players:j.players, torneos:j.torneos, positions:j.positions, at:new Date().toISOString() };
+    guardar(); render(); aviso('Plantel actualizado: ' + j.players.length + ' jugadores');
+  } catch (e) { aviso('No se pudo descargar. Revisa el enlace y la conexion.'); }
+}
+
+/* ---------- pantallas ---------- */
+function cabecera(titulo, atras) {
+  return '<div class="top"><div class="brand">' + (atras ? '<button class="btn gris chico" onclick="' + atras + '">Atras</button>' : '<img src="logo-escudo.png" alt="AnotaSoft">') +
+    '<h1>' + esc(titulo) + '</h1></div><span class="estado ' + (navigator.onLine ? '' : 'off') + '">' + (navigator.onLine ? 'Con internet' : 'Sin internet') + '</span></div>';
+}
+
+function pantallaHome() {
+  const b = S.boot;
+  const pend = S.games.filter(g => g.status === 'done').length;
+  const lista = S.games.slice().reverse().map(g => {
+    const est = g.status === 'synced' ? '<span class="chip ok">Enviado</span>' : g.status === 'done' ? '<span class="chip nar">Por enviar</span>' : '<span class="chip">En juego</span>';
+    return '<div class="it" onclick="abrir(\'' + g.uid + '\')"><div class="t"><b>' + esc(g.team) + ' vs ' + esc(g.rival) + '</b><span>' + esc(g.fecha) + '  ' + carrerasNuestras(g) + '-' + g.rivalRuns + '</span></div>' + est + '</div>';
+  }).join('');
+  return '<div class="wrap">' + cabecera('AnotaSoft') +
+    '<div class="card"><b>Plantel</b><p class="nota">' + (b ? b.players.length + ' jugadores descargados el ' + new Date(b.at).toLocaleDateString('es') : 'Todavia no has descargado el plantel.') + '</p>' +
+    '<div style="margin-top:10px"><button class="btn sec" onclick="actualizarPlantel()">' + (b ? 'Actualizar plantel' : 'Descargar plantel') + '</button></div></div>' +
+    '<button class="btn nar" ' + (b ? '' : 'disabled') + ' onclick="nuevoPartido()">Nuevo partido</button>' +
+    (pend ? '<div style="margin-top:10px"><button class="btn sec" onclick="enviarPendientes()">Enviar ' + pend + ' partido(s) pendiente(s)</button></div>' : '') +
+    '<h2>Partidos en este celular</h2>' +
+    (lista ? '<div class="card lista">' + lista + '</div>' : '<p class="nota">Aqui apareceran los partidos que anotes.</p>') +
+    '<div style="margin-top:14px"><button class="btn gris" onclick="ir(\'config\')">Configuracion</button></div></div>';
+}
+
+function pantallaConfig() {
+  return '<div class="wrap">' + cabecera('Configuracion', "ir('home')") +
+    '<div class="card"><label for="u">Enlace de la web (termina en /exec)</label><input id="u" type="url" inputmode="url" autocomplete="off" value="' + esc(S.cfg.url) + '" placeholder="https://script.google.com/macros/s/.../exec">' +
+    '<label for="p">PIN del anotador</label><input id="p" type="password" inputmode="numeric" autocomplete="off" value="' + esc(S.cfg.pin) + '">' +
+    '<p class="nota">El PIN es el mismo que usas en la web para anotar. Se guarda solo en este celular.</p></div>' +
+    '<button class="btn" onclick="guardarConfig()">Guardar y descargar plantel</button></div>';
+}
+function guardarConfig() {
+  const u = document.getElementById('u').value.trim(), p = document.getElementById('p').value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) return aviso('El enlace debe empezar por https://script.google.com y terminar en /exec');
+  if (!p) return aviso('Falta el PIN');
+  S.cfg = { url:u, pin:p }; guardar(); ir('home'); actualizarPlantel();
+}
+
+function nuevoPartido() {
+  const b = S.boot, ult = S.games[S.games.length - 1];
+  const torneo = (ult && b.torneos.indexOf(ult.torneo) >= 0) ? ult.torneo : b.torneos[0];
+  draft = { torneo:torneo, team:'', rival:'', fecha:hoy() };
+  ir('nuevo');
+}
+function equiposDe(t) { return S.boot.teamsT.filter(x => tk(x.t) === tk(t)).map(x => x.n); }
+function pantallaNuevo() {
+  const b = S.boot, eq = equiposDe(draft.torneo);
+  if (eq.indexOf(draft.team) < 0) draft.team = eq[0] || '';
+  const rivales = eq.filter(n => n !== draft.team);
+  return '<div class="wrap">' + cabecera('Nuevo partido', "ir('home')") + '<div class="card">' +
+    '<label for="to">Torneo</label><select id="to" onchange="draft.torneo=this.value;render()">' + b.torneos.map(t => '<option ' + (t === draft.torneo ? 'selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
+    '<label for="te">Tu equipo</label><select id="te" onchange="draft.team=this.value;render()">' + eq.map(t => '<option ' + (t === draft.team ? 'selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
+    '<label for="ri">Rival</label><input id="ri" list="rv" value="' + esc(draft.rival) + '" oninput="draft.rival=this.value" placeholder="Nombre del rival"><datalist id="rv">' + rivales.map(r => '<option value="' + esc(r) + '">').join('') + '</datalist>' +
+    '<label for="fe">Fecha</label><input id="fe" type="date" value="' + esc(draft.fecha) + '" onchange="draft.fecha=this.value"></div>' +
+    '<button class="btn" onclick="crearPartido()">Elegir alineacion</button></div>';
+}
+function crearPartido() {
+  if (!draft.team) return aviso('No hay equipos en ese torneo');
+  if (!draft.rival.trim()) return aviso('Escribe el rival');
+  if (!draft.fecha) return aviso('Falta la fecha');
+  const g = { uid:uid(), torneo:draft.torneo, team:draft.team, rival:draft.rival.trim(), fecha:draft.fecha, lineup:[], pitch:[], rivalRuns:0, log:[], status:'open', comentario:'', gameId:'' };
+  S.games.push(g); S.cur = g.uid; sel = -1; ir('alineacion');
+}
+
+function pantallaAlineacion() {
+  const g = G(), pl = plantel(g), pos = nombresPos();
+  const enLinea = n => g.lineup.findIndex(p => p.name === n);
+  const filas = pl.map(p => {
+    const i = enLinea(p.name);
+    return '<div class="it" onclick="alternar(\'' + encodeURIComponent(p.name) + '\',' + posDe(p.pos) + ')"><span class="ord ' + (i < 0 ? 'vacio' : '') + '">' + (i < 0 ? '' : i + 1) + '</span><div class="t"><b>' + esc(p.name) + '</b></div>' +
+      (i >= 0 ? '<select onclick="event.stopPropagation()" onchange="cambiarPos(' + i + ',this.value)">' + pos.map((n, k) => '<option value="' + (k + 1) + '" ' + (g.lineup[i].pos === k + 1 ? 'selected' : '') + '>' + (k + 1) + ' ' + esc(n) + '</option>').join('') + '</select>' : '') + '</div>';
+  }).join('');
+  const extras = g.lineup.map((p, i) => ({ p:p, i:i })).filter(x => !pl.some(r => r.name === x.p.name)).map(x =>
+    '<div class="it" onclick="quitarLinea(' + x.i + ')"><span class="ord">' + (x.i + 1) + '</span><div class="t"><b>' + esc(x.p.name) + '</b><span>Jugador nuevo. Toca para quitar</span></div></div>').join('');
+  return '<div class="wrap">' + cabecera('Alineacion', "ir('nuevo')") +
+    '<p class="nota">' + esc(g.team) + ' vs ' + esc(g.rival) + '. Toca a los jugadores en el orden al bate y elige su posicion.</p>' +
+    '<div class="card lista">' + (filas || '<p class="nota">Este equipo no tiene jugadores en el plantel descargado. Agrega uno abajo o actualiza el plantel.</p>') + extras + '</div>' +
+    '<div class="card"><label for="nj">Agregar jugador que no esta en la lista</label><div class="fila"><input id="nj" placeholder="Nombre y apellido" autocomplete="off"><button class="btn chico" style="flex:none" onclick="agregarNuevo()">Agregar</button></div></div>' +
+    '<button class="btn nar" onclick="empezar()">Empezar a anotar (' + g.lineup.length + ')</button></div>';
+}
+function alternar(enc, pos) {
+  const g = G(), n = decodeURIComponent(enc), i = g.lineup.findIndex(p => p.name === n);
+  if (i >= 0) g.lineup.splice(i, 1); else g.lineup.push(nuevoJugador(n, pos));
+  guardar(); render();
+}
+function quitarLinea(i) { G().lineup.splice(i, 1); guardar(); render(); }
+function cambiarPos(i, v) { G().lineup[i].pos = Number(v); guardar(); }
+function agregarNuevo() {
+  const v = document.getElementById('nj').value.replace(/\s+/g, ' ').trim();
+  if (!v) return aviso('Escribe el nombre');
+  const g = G();
+  if (g.lineup.some(p => p.name.toLowerCase() === v.toLowerCase())) return aviso('Ya esta en la alineacion');
+  g.lineup.push(nuevoJugador(v, 11)); guardar(); render();
+}
+function empezar() { if (!G().lineup.length) return aviso('Elige al menos un jugador'); sel = 0; ir('anotar'); }
+
+function pantallaAnotar() {
+  const g = G(), nos = carrerasNuestras(g), pos = nombresPos();
+  const jug = g.lineup.map((p, i) =>
+    '<div class="jug ' + (i === sel ? 'sel' : '') + '" onclick="elegir(' + i + ')"><span class="ord">' + (i + 1) + '</span><div class="t"><b>' + esc(p.name) + '</b><span>' + lineaJug(p) + '</span></div><span class="pos">' + (ABREV[p.pos - 1] || p.pos) + '</span></div>').join('');
+  const p = g.lineup[sel];
+  const ajustes = p ? CAMPOS.filter(k => p[k] > 0).map(k => '<button onclick="ajustar(' + sel + ',\'' + k + '\')" aria-label="Quitar uno de ' + ROTULO[k] + '">' + ROTULO[k] + ' ' + p[k] + ' &minus;</button>').join('') : '';
+  const botones = EVENTOS.map(e => '<button class="' + (e.hit ? 'hit' : '') + '" ' + (p ? '' : 'disabled') + ' onclick="marcar(\'' + e.k + '\')">' + e.k + (e.t ? '<small>' + e.t + '</small>' : '') + '</button>').join('');
+  return '<div class="wrap">' + cabecera(g.team) +
+    '<div class="pizarra"><div><div class="eq">' + esc(g.team) + '</div><div class="num">' + nos + '</div></div><div class="guion">-</div>' +
+    '<div><div class="eq">' + esc(g.rival) + '</div><div class="num">' + g.rivalRuns + '</div><div class="rv"><button onclick="rival(-1)" aria-label="Quitar carrera al rival">&minus;</button><button onclick="rival(1)" aria-label="Sumar carrera al rival">+</button></div></div></div>' +
+    '<div class="tabs"><button class="btn sec" onclick="deshacer()">Deshacer</button><button class="btn sec" onclick="ir(\'pitcheo\')">Pitcheo</button><button class="btn nar" onclick="ir(\'final\')">Terminar</button></div>' +
+    jug + '<button class="btn gris" onclick="ir(\'alineacion\')">Cambiar alineacion</button>' +
+    '</div><div class="panel"><div class="in"><div class="quien"><div>' + (p ? esc(p.name) : 'Toca un jugador') + '</div><span>' + (p ? esc(pos[p.pos - 1] || '') : '') + '</span></div>' +
+    (ajustes ? '<div class="ajustes">' + ajustes + '</div>' : '') + '<div class="ev">' + botones + '</div></div></div>';
+}
+function elegir(i) { sel = i; render(); }
+function marcar(k) {
+  const g = G(), p = g.lineup[sel], e = EVENTOS.find(x => x.k === k);
+  if (!p || !e) return;
+  Object.keys(e.d).forEach(c => p[c] += e.d[c]);
+  g.log.push({ i:sel, d:e.d, k:k }); if (g.log.length > 300) g.log.shift();
+  guardar(); render();
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+function deshacer() {
+  const g = G(), l = g.log.pop();
+  if (!l) return aviso('No hay nada que deshacer');
+  Object.keys(l.d).forEach(c => g.lineup[l.i][c] -= l.d[c]);
+  sel = l.i; guardar(); render(); aviso('Deshecho: ' + l.k + ' de ' + g.lineup[l.i].name);
+}
+function ajustar(i, k) {
+  const p = G().lineup[i];
+  if (p[k] <= 0) return;
+  const t = Object.assign({}, p); t[k] -= 1;
+  if (t.h > t.vb) return aviso('Antes quita un hit: H no puede ser mayor que VB');
+  if (t.d2 + t.d3 + t.hr > t.h) return aviso('Antes quita el extra base: 2B+3B+HR no puede ser mayor que H');
+  p[k] -= 1; guardar(); render();
+}
+function rival(d) { const g = G(); g.rivalRuns = Math.max(0, g.rivalRuns + d); guardar(); render(); }
+
+function pantallaPitcheo() {
+  const g = G(), nombres = [...new Set(plantel(g).map(p => p.name).concat(g.lineup.map(p => p.name)))];
+  const filas = g.pitch.map((x, i) =>
+    '<div class="lanz"><div class="fila"><select onchange="pit(' + i + ',\'player\',this.value)"><option value="">Elige lanzador</option>' + nombres.map(n => '<option ' + (n === x.player ? 'selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
+    '<button class="btn gris chico" style="flex:none" onclick="quitarPit(' + i + ')">Quitar</button></div>' +
+    '<div class="g"><div><label>Entradas</label><input inputmode="decimal" value="' + esc(x.ip) + '" placeholder="6.1" onchange="pit(' + i + ',\'ip\',this.value)"></div>' +
+    '<div><label>CP</label><input type="number" inputmode="numeric" min="0" value="' + esc(x.cp) + '" onchange="pit(' + i + ',\'cp\',this.value)"></div>' +
+    '<div><label>CL</label><input type="number" inputmode="numeric" min="0" value="' + esc(x.cl) + '" onchange="pit(' + i + ',\'cl\',this.value)"></div>' +
+    '<div><label>Decision</label><select onchange="pit(' + i + ',\'dec\',this.value)"><option value="">-</option><option value="G" ' + (x.dec === 'G' ? 'selected' : '') + '>Gano</option><option value="P" ' + (x.dec === 'P' ? 'selected' : '') + '>Perdio</option></select></div></div></div>').join('');
+  return '<div class="wrap">' + cabecera('Pitcheo', "ir('anotar')") +
+    '<p class="nota">Entradas en formato 6, 6.1 o 6.2 (el decimal son outs). CP son carreras permitidas y CL carreras limpias.</p>' + filas +
+    '<button class="btn sec" onclick="agregarPit()">Agregar lanzador</button></div>';
+}
+function agregarPit() { G().pitch.push({ player:'', ip:'', cp:'0', cl:'0', dec:'' }); guardar(); render(); }
+function pit(i, k, v) { G().pitch[i][k] = v; guardar(); }
+function quitarPit(i) { G().pitch.splice(i, 1); guardar(); render(); }
+
+/* ---------- cierre, resumen y envio ---------- */
+function problemas(g) {
+  const e = [];
+  if (!g.lineup.length) e.push('No hay jugadores en la alineacion.');
+  g.pitch.forEach(x => {
+    if (!x.player) { e.push('Hay un lanzador sin nombre.'); return; }
+    if (!/^\d{1,2}(\.[0-2])?$/.test(String(x.ip).replace(',', '.').trim())) e.push(x.player + ': las entradas deben ser 6, 6.1 o 6.2.');
+    if ((Number(x.cl) || 0) > (Number(x.cp) || 0)) e.push(x.player + ': las carreras limpias no pueden superar las permitidas.');
+  });
+  return e;
+}
+function resumen(g) {
+  const nos = carrerasNuestras(g), L = [];
+  L.push('🥎 *' + g.team + ' ' + nos + ' - ' + g.rivalRuns + ' ' + g.rival + '*');
+  L.push('📅 ' + g.fecha + '  ' + g.torneo);
+  const dest = g.lineup.filter(p => p.h >= 2 || p.hr > 0 || p.ce >= 2).map(p => {
+    const x = [p.h + '/' + p.vb]; if (p.hr) x.push(p.hr + ' HR'); if (p.d3) x.push(p.d3 + ' 3B'); if (p.d2) x.push(p.d2 + ' 2B'); if (p.ce) x.push(p.ce + ' CE');
+    return '• ' + p.name + ': ' + x.join(', ');
+  });
+  if (dest.length) { L.push(''); L.push('⭐ *Destacados*'); dest.forEach(d => L.push(d)); }
+  const lan = g.pitch.filter(x => x.player).map(x => '• ' + x.player + ': ' + String(x.ip).replace(',', '.') + ' IP, ' + (Number(x.cp) || 0) + ' CP' + (x.dec === 'G' ? ' (gano)' : x.dec === 'P' ? ' (perdio)' : ''));
+  if (lan.length) { L.push(''); L.push('⚾ *Pitcheo*'); lan.forEach(d => L.push(d)); }
+  if (g.comentario) { L.push(''); L.push(g.comentario); }
+  if (S.cfg.url) { L.push(''); L.push('📊 Estadisticas: ' + S.cfg.url); }
+  return L.join('\n');
+}
+function pantallaFinal() {
+  const g = G(), pr = problemas(g);
+  return '<div class="wrap">' + cabecera('Resumen', "ir('anotar')") + '<div style="text-align:center;margin:4px 0 12px"><img src="logo-completo.png" alt="AnotaSoft" style="height:84px;width:auto"></div>' +
+    '<div class="pizarra"><div><div class="eq">' + esc(g.team) + '</div><div class="num">' + carrerasNuestras(g) + '</div></div><div class="guion">-</div><div><div class="eq">' + esc(g.rival) + '</div><div class="num">' + g.rivalRuns + '</div></div></div>' +
+    '<div class="card" style="margin-top:12px"><label for="co">Comentario (opcional)</label><input id="co" maxlength="200" value="' + esc(g.comentario) + '" onchange="G().comentario=this.value.trim();guardar();render()"></div>' +
+    pr.map(x => '<div class="err">' + esc(x) + '</div>').join('') +
+    '<div class="pre">' + esc(resumen(g)) + '</div>' +
+    '<div style="margin-top:12px"><button class="btn" onclick="wa()">Enviar por WhatsApp</button></div>' +
+    '<div style="margin-top:10px"><button class="btn sec" onclick="copiar()">Copiar resumen</button></div>' +
+    '<div style="margin-top:10px"><button class="btn nar" ' + (g.status === 'synced' ? 'disabled' : '') + ' onclick="enviarPartido(\'' + g.uid + '\',true)">' + (g.status === 'synced' ? 'Ya esta en la hoja (' + esc(g.gameId) + ')' : 'Enviar a la hoja de calculo') + '</button></div>' +
+    '<div style="margin-top:10px"><button class="btn gris" onclick="ir(\'home\')">Volver al inicio</button></div></div>';
+}
+function wa() { marcarListo(); window.open('https://wa.me/?text=' + encodeURIComponent(resumen(G())), '_blank'); }
+function copiar() {
+  const t = resumen(G());
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => aviso('Resumen copiado'), () => aviso('No se pudo copiar'));
+  else aviso('Tu navegador no permite copiar');
+}
+function marcarListo() { const g = G(); if (g.status === 'open') { g.status = 'done'; guardar(); } }
+
+async function enviarPartido(id, manual) {
+  const g = S.games.find(x => x.uid === id);
+  if (!g || g.status === 'synced') return true;
+  const pr = problemas(g);
+  if (pr.length) { if (manual) aviso(pr[0]); return false; }
+  if (g.status === 'open') g.status = 'done';
+  guardar();
+  if (!navigator.onLine) { if (manual) aviso('Sin internet. Se enviara solo cuando haya conexion.'); render(); return false; }
+  try {
+    if (manual) aviso('Enviando a la hoja...');
+    const cuerpo = {
+      action:'syncGame', pin:S.cfg.pin, uid:g.uid,
+      game:{ torneo:g.torneo, team:g.team, rival:g.rival, fecha:g.fecha, resultado:carrerasNuestras(g) + '-' + g.rivalRuns, comentario:g.comentario },
+      plays:g.lineup.map(p => ({ player:p.name, pos:p.pos, vb:p.vb, h:p.h, d2:p.d2, d3:p.d3, hr:p.hr, ca:p.ca, ce:p.ce, bb:p.bb, bi:p.bi, so:p.so, sf:p.sf, br:p.br, outs:p.outs, asist:p.asist, err:p.err })),
+      pitching:g.pitch.filter(x => x.player).map(x => ({ player:x.player, ip:String(x.ip).replace(',', '.').trim(), cp:Number(x.cp) || 0, cl:Number(x.cl) || 0, dec:x.dec || '' }))
+    };
+    const r = await fetch(S.cfg.url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(cuerpo) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Error');
+    g.status = 'synced'; g.gameId = j.id; guardar(); render();
+    if (manual) aviso('Enviado. Partido ' + j.id + ' en la hoja');
+    return true;
+  } catch (e) {
+    if (manual) aviso(String(e.message || e).slice(0, 120));
+    return false;
+  }
+}
+async function enviarPendientes() {
+  for (const g of S.games.filter(x => x.status === 'done')) await enviarPartido(g.uid, true);
+}
+window.addEventListener('online', () => { render(); if (S.cfg.url && S.games.some(g => g.status === 'done')) enviarPendientes(); });
+window.addEventListener('offline', render);
+
+function abrir(id) { S.cur = id; sel = 0; const g = G(); ir(g.status === 'open' ? 'anotar' : 'final'); }
+
+/* ---------- dibujo ---------- */
+function render() {
+  const g = G(), s = S.screen;
+  if (['alineacion', 'anotar', 'pitcheo', 'final'].indexOf(s) >= 0 && !g) S.screen = 'home';
+  if (s === 'nuevo' && !draft) S.screen = 'home';
+  if (s !== 'home' && s !== 'config' && !S.boot && s !== 'final' && s !== 'anotar' && s !== 'pitcheo') S.screen = 'home';
+  const f = { home:pantallaHome, config:pantallaConfig, nuevo:pantallaNuevo, alineacion:pantallaAlineacion, anotar:pantallaAnotar, pitcheo:pantallaPitcheo, final:pantallaFinal }[S.screen] || pantallaHome;
+  $app.innerHTML = f();
+}
+if (!S.cfg.url) S.screen = 'config';
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
