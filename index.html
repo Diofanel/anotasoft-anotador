@@ -188,8 +188,10 @@ async function actualizarPlantel() {
 
 /* ---------- instalar la app ---------- */
 let instalar = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; if (S.screen === 'home') render(); });
-window.addEventListener('appinstalled', () => { instalar = null; render(); aviso('App instalada'); });
+let recienInstalada = false;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; sinEscribir(); });
+function sinEscribir() { const a = document.activeElement; if (!a || a.tagName !== 'INPUT') render(); }
+window.addEventListener('appinstalled', () => { instalar = null; recienInstalada = true; render(); });
 const enApp = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 async function instalarApp() {
@@ -197,6 +199,30 @@ async function instalarApp() {
   instalar.prompt();
   try { await instalar.userChoice; } catch (e) {}
   instalar = null; render();
+}
+/* En el navegador solo se muestra PIN + instalar. El resto funciona solo con la app instalada.
+   Para probar desde un computador o navegador, abre el enlace con ?probar=1 al final. */
+try { if (/[?&]probar=1/.test(location.search)) sessionStorage.setItem('probar', '1'); } catch (e) {}
+function soloInstalar() {
+  let prueba = false;
+  try { prueba = sessionStorage.getItem('probar') === '1'; } catch (e) {}
+  return !enApp() && !prueba;
+}
+function pantallaInstalar() {
+  const logo = '<div style="text-align:center;margin:8px 0 16px"><img src="logo-completo.png" alt="AnotaSoft" style="height:110px;width:auto"></div>';
+  if (!S.cfg.pin) {   // primero: solo el PIN
+    return '<div class="wrap">' + logo + '<div class="card"><b>Escribe el PIN del anotador</b>' +
+      '<input id="p" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="margin-top:10px">' +
+      '<p class="nota">Es el mismo PIN que se usa en la web para anotar. Se guarda solo en este celular.</p></div>' +
+      '<button class="btn nar" onclick="guardarConfig()">Continuar</button></div>';
+  }
+  let paso;   // despues: solo instalar
+  if (recienInstalada) paso = '<p class="nota" style="font-size:16px;color:var(--pasto-osc);font-weight:700">Listo, la app ya esta instalada. Cierra esta pagina y abre AnotaSoft desde su icono.</p>';
+  else if (instalar) paso = '<div style="margin-top:10px"><button class="btn nar" onclick="instalarApp()">Instalar app</button></div>';
+  else if (esIOS()) paso = '<p class="nota">Toca Compartir (el cuadrado con la flecha hacia arriba), elige "Agregar a pantalla de inicio" y toca Agregar. Al abrirla desde el icono escribe el PIN otra vez.</p>';
+  else paso = '<p class="nota">Toca el menu del navegador (los tres puntos) y elige "Instalar app" o "Agregar a la pantalla de inicio".</p>';
+  return '<div class="wrap">' + logo + '<div class="card"><b>Instala la app del anotador</b><p class="nota">PIN guardado. Instala la app para empezar a anotar.</p>' + paso + '</div>' +
+    '<p class="nota">Si ya la instalaste, abrela desde su icono.</p></div>';
 }
 function tarjetaInstalar() {
   if (enApp()) return '';
@@ -441,6 +467,7 @@ function abrir(id) { S.cur = id; sel = 0; const g = G(); ir(g.status === 'open' 
 
 /* ---------- dibujo ---------- */
 function render() {
+  if (soloInstalar()) { $app.innerHTML = pantallaInstalar(); return; }
   const g = G(), s = S.screen;
   if (['alineacion', 'anotar', 'pitcheo', 'final'].indexOf(s) >= 0 && !g) S.screen = 'home';
   if (s === 'nuevo' && !draft) S.screen = 'home';
